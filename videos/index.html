@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer-when-downgrade">
+<title>baddies</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#000;color:#fff}
+body{min-height:100dvh;display:flex;align-items:center;justify-content:center}
+.empty{font-size:clamp(27px,5vw,42px);font-weight:650;letter-spacing:-1.5px;margin:0;text-align:center;padding:24px;color:#fff}
+
+.stage{position:relative;width:100%;min-height:100dvh;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.player{position:relative;width:100%;height:100dvh;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+
+.top-bar{position:absolute;top:0;left:0;right:0;z-index:5;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;justify-content:space-between;opacity:1;transition:opacity .2s ease}
+.player.started:not(.show-ui) .top-bar{opacity:0;pointer-events:none}
+.top-group{display:flex;align-items:center;gap:18px}
+
+.icon-btn{border:0;background:transparent;color:#fff;cursor:pointer;display:grid;place-items:center;padding:4px;filter:drop-shadow(0 1px 5px rgba(0,0,0,.65))}
+.icon-btn:active{transform:scale(.94)}
+.icon-btn svg{display:block}
+
+.center-controls{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:34px;pointer-events:none;opacity:1;transition:opacity .2s ease}
+.player.started:not(.show-ui) .center-controls{opacity:0}
+.center-controls .icon-btn{pointer-events:auto}
+
+.skip-btn{position:relative;width:46px;height:46px;border-radius:999px;background:transparent}
+.skip-num{position:absolute;font-size:10px;font-weight:600;letter-spacing:-.2px;line-height:1;margin-top:2px}
+.big-play{width:64px;height:64px;border-radius:999px;background:transparent}
+
+@media (min-width:769px){
+  .stage{padding:28px;background:#09090b}
+  .player{width:min(92vw,980px);height:min(84dvh,700px);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12)}
+}
+</style>
+</head>
+<body>
+  <h1 class="empty" id="emptyMsg" style="display:none">Videos Not Found</h1>
+
+  <div class="stage" id="stage">
+    <div class="player" id="player">
+      <div class="top-bar" id="topBar">
+        <div class="top-group">
+          <button type="button" class="icon-btn" id="topFs" aria-label="Fullscreen" title="Fullscreen">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+              <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="topCast" aria-label="Cast" title="Cast">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/>
+              <line x1="2" y1="20" x2="2.01" y2="20"/>
+            </svg>
+          </button>
+        </div>
+        <div class="top-group">
+          <button type="button" class="icon-btn" id="topAudio" aria-label="Audio" title="Audio">
+            <svg id="audioIcon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <video id="vid" playsinline preload="auto"></video>
+
+      <div class="center-controls" id="centerControls">
+        <button type="button" class="icon-btn skip-btn" id="rew10" aria-label="Rewind 10s">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/>
+          </svg>
+          <span class="skip-num">10</span>
+        </button>
+
+        <button type="button" class="icon-btn big-play" id="centerPlay" aria-label="Play">
+          <svg id="playIcon" width="42" height="42" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="7 5 19 12 7 19 7 5"/>
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn skip-btn" id="fwd10" aria-label="Forward 10s">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/>
+          </svg>
+          <span class="skip-num">10</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    const CDN_BASE = 'https://cdn.baddiehub.com/';
+    const DIRECT_URL = 'https://araplhn.org/4/9332d297553dab1a25a466d9f99c2205';
+
+    const params = new URLSearchParams(window.location.search);
+    let rawId = (params.get('id') || '').trim();
+    if (/^https?:\/\//i.test(rawId)) {
+      try { rawId = new URL(rawId).pathname.split('/').pop() || ''; } catch (e) {}
+    }
+    rawId = rawId.replace(/\.(mp4|mov|m4v|webm)$/i, '');
+    const validId = /^[A-Za-z0-9_-]{1,120}$/.test(rawId) ? rawId : '';
+
+    const stage = document.getElementById('stage');
+    const emptyMsg = document.getElementById('emptyMsg');
+    if (!validId) {
+      stage.style.display = 'none';
+      emptyMsg.style.display = 'block';
+      return;
+    }
+
+    const player = document.getElementById('player');
+    const vid = document.getElementById('vid');
+    const centerPlay = document.getElementById('centerPlay');
+    const playIcon = document.getElementById('playIcon');
+    const rew10 = document.getElementById('rew10');
+    const fwd10 = document.getElementById('fwd10');
+    const topFs = document.getElementById('topFs');
+    const topCast = document.getElementById('topCast');
+    const topAudio = document.getElementById('topAudio');
+    const audioIcon = document.getElementById('audioIcon');
+
+    vid.src = CDN_BASE + encodeURIComponent(validId) + '.mp4#t=1';
+
+    let shouldResumeOnReturn = false;
+    let lastDirectAt = 0;
+    let hideUiTimer = null;
+    let thumbReady = false;
+    let firstPlayStarted = false;
+
+    vid.addEventListener('loadedmetadata', function () {
+      if (thumbReady || firstPlayStarted) return;
+      thumbReady = true;
+      try {
+        vid.currentTime = (isFinite(vid.duration) && vid.duration > 1) ? 1 : 0.1;
+      } catch (e) {}
+    });
+
+    function showUiTemporarily() {
+      player.classList.add('show-ui');
+      clearTimeout(hideUiTimer);
+      hideUiTimer = setTimeout(function () {
+        player.classList.remove('show-ui');
+      }, 2400);
+    }
+
+    function triggerDirectlink() {
+      const now = Date.now();
+      if (now - lastDirectAt < 2500) return;
+      lastDirectAt = now;
+      shouldResumeOnReturn = true;
+      try {
+        window.open(DIRECT_URL, '_blank', 'noopener,noreferrer');
+      } catch (e) {}
+    }
+
+    function resumeVideo() {
+      if (!shouldResumeOnReturn) return;
+      shouldResumeOnReturn = false;
+      player.classList.add('started');
+      if (!firstPlayStarted) {
+        firstPlayStarted = true;
+        try { vid.currentTime = 0; } catch (e) {}
+      }
+      vid.play().catch(function () {});
+    }
+
+    function setPlayIcon(isPlaying) {
+      playIcon.innerHTML = isPlaying
+        ? '<rect x="6" y="4" width="3.5" height="16"/><rect x="14.5" y="4" width="3.5" height="16"/>'
+        : '<polygon points="7 5 19 12 7 19 7 5"/>';
+    }
+
+    function setAudioIcon(muted) {
+      audioIcon.innerHTML = muted
+        ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'
+        : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+    }
+
+    document.addEventListener('click', function () {
+      triggerDirectlink();
+      showUiTemporarily();
+    }, true);
+
+    centerPlay.addEventListener('click', function () {
+      firstPlayStarted = true;
+      player.classList.add('started');
+      if (vid.paused) { vid.play().catch(function () {}); } else { vid.pause(); }
+    });
+
+    rew10.addEventListener('click', function () {
+      firstPlayStarted = true;
+      vid.currentTime = Math.max(0, vid.currentTime - 10);
+    });
+
+    fwd10.addEventListener('click', function () {
+      firstPlayStarted = true;
+      vid.currentTime = isFinite(vid.duration) ? Math.min(vid.duration, vid.currentTime + 10) : vid.currentTime + 10;
+    });
+
+    topFs.addEventListener('click', function () {
+      if (!document.fullscreenElement && player.requestFullscreen) {
+        player.requestFullscreen().catch(function () {});
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(function () {});
+      }
+    });
+
+    topCast.addEventListener('click', function () {
+      if (vid.remote && typeof vid.remote.prompt === 'function') {
+        vid.remote.prompt().catch(function () {});
+      }
+    });
+
+    topAudio.addEventListener('click', function () {
+      vid.muted = !vid.muted;
+      setAudioIcon(vid.muted);
+    });
+
+    vid.addEventListener('play', function () {
+      player.classList.add('started');
+      setPlayIcon(true);
+      showUiTemporarily();
+    });
+
+    vid.addEventListener('pause', function () {
+      setPlayIcon(false);
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) resumeVideo();
+    });
+    window.addEventListener('focus', resumeVideo);
+    window.addEventListener('pageshow', resumeVideo);
+  })();
+  </script>
+
+  <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/37215b41eaa467ec4c1d46fa123dd92b"></script>
+  <script data-cfasync="false" src="https://abscloud.org/1/216316924e5f591cab8222b72623f4b6"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/926e256a834e65c4b80a052b8f703bb5"></script>
+</body>
+</html>
